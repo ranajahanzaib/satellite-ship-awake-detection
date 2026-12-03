@@ -1,7 +1,12 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Notable project changes are recorded here. This project has not published a
+versioned release yet.
 
 ## [Unreleased]
+
+### Added
+
+- WAKEFIELD web research interface and local UEIKAP SAR acquisition workflow.
+- Initial Rust geometry primitives and Python evaluation metrics.
+- Repository documentation, contribution guidance, and automated checks.

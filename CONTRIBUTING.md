@@ -1,46 +1,49 @@
-## Contributing
+# Contributing
 
-We welcome contributions of all kinds to improve this project! Here's how you can get involved:
+Contributions that improve the research workflow, scientific clarity, data
+provenance, accessibility, or reliability are welcome. For substantial changes,
+open an issue first so the scope and scientific assumptions can be discussed.
 
-1. **Fork the Repository**: Start by forking the repository to your GitHub account.
+## Development setup
 
-2. **Clone Your Fork**: Clone the forked repository to your local machine:
+Install Node.js 22, pnpm 10, Python 3.10 or newer, Rust stable, and `make`.
+From the repository root, install the web dependencies with:
 
-   ```bash
-   git clone <repo_url>
-   cd repo_dir
-   ```
+```bash
+make setup
+```
 
-3. **Create a Branch**: Create a new branch for your feature or bug fix:
+The SAR dataset is optional for code contributions. To acquire it, follow the
+dataset instructions in the [README](README.md). The archive is about 1.6 GB
+and extraction requires additional disk space; neither is needed for the unit
+test suite.
 
-   ```bash
-   git checkout -b feature-name
-   ```
+## Before opening a pull request
 
-4. **Make Changes**: Make your changes to the codebase. Be sure to follow existing code style and conventions.
+Run the checks relevant to your change:
 
-5. **Commit Changes**: Commit your changes with a clear and descriptive message:
+```bash
+make lint
+make build
+make test
+```
 
-   ```bash
-   git commit -m "Add detailed description of the changes"
-   ```
+Describe what changed, how it was checked, and any known limitations. Include
+tests for new behavior where practical. Keep observed measurements separate
+from estimates and predictions, preserve dataset provenance, and do not add
+downloaded imagery, credentials, API keys, or model checkpoints to Git.
 
-6. **Push Changes**: Push your changes to your fork:
+## Dataset and scientific changes
 
-   ```bash
-   git push origin feature-name
-   ```
+Do not infer annotation fields, acquisition metadata, or label meanings from
+filenames alone. Record the inspected source and assumptions. WAKEFIELD treats
+the wake axis as potentially undirected and keeps AIS heading separate from
+course over ground. Evaluation against UEIKAP AIS records must disclose their
+role in the dataset's labeling and validation process.
 
-7. **Submit a Pull Request**: Open a pull request from your branch to the main repository's branch. Include a detailed description of your changes and the problem they solve.
+## Pull requests
 
-8. **Review and Feedback**: Participate in the review process. Make any requested changes, and your contribution will be merged!
-
-### Guidelines
-
-- Ensure your code follows the existing style and conventions.
-- Include tests for any new functionality or bug fixes.
-- Write clear, concise commit messages and pull request descriptions.
-
-### Issues
-
-Feel free to report bugs or suggest enhancements by creating an issue. Be sure to include detailed information about the problem and, if possible, steps to reproduce it.
+Use a concise title and link related issues when applicable. Report user-facing
+changes, verification results, and any data or license implications in the pull
+request description. A review checklist is available in the
+[pull request template](.github/PULL_REQUEST_TEMPLATE.md).

@@ -1,55 +1,155 @@
-# Project Title
+# WAKEFIELD
 
-[![GitHub license](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](./CONTRIBUTING.md)
+**Reading motion through the ocean’s surface.**
 
-One-line description of what this project does and who it's for.
+WAKEFIELD is a local research workspace for inspecting Sentinel-1 ship-wake
+annotations and studying the limits of inferring vessel motion from wake
+geometry. It keeps the scientific distinction between an undirected wake axis,
+a directed wake, an inferred movement direction, AIS heading, and AIS course
+over ground explicit. A wake mask alone may have 180° directional ambiguity.
+UEIKAP AIS records are references with possible annotation dependence, not
+independent external validation.
 
-## Features
+![WAKEFIELD SAR Research Observatory Overview](docs/screenshots/overview.png)
 
-- Feature one
-- Feature two
-- Feature three
+## Current implementation
 
-## Getting Started
+- **Research Observatory Web UI (`apps/web`)**: A Next.js and React interface
+  with a local pixel-space viewer for extracted PNG/JPEG/WebP scene chips,
+  GeoTIFF first-band rendering, scene selection, zoom and contrast controls,
+  workspace search (`⌘K`), and explicit unavailable/not-evaluated states. The
+  viewer reports raster CRS and pixel spacing when present; map baselayers and
+  georeferenced overlays are not implemented yet.
+- **Live Dataset Status API (`/api/dataset/status`)**: Reads local archive
+  bytes, checksum verification state, extraction state, and compact audit
+  summaries without repeatedly loading the full inventory.
+- **Dataset Explorer & Methodology Views**: Tracks UEIKAP release acquisition
+  progress and documents axial vs. directed orientation, heading vs. COG, and
+  the limits of the idealized Kelvin wake reference.
+- **Zenodo Acquisition & Audit CLI (`python/wakefield.py`)**: A standard-library
+  CLI (`download`, `extract`, `audit`) restricted to the SAR archive and dataset
+  README. Resumes interrupted transfers, validates file sizes and published MD5
+  checksums, records SHA-256 provenance, performs path-traversal-safe ZIP
+  extraction, and samples JSON annotation schemas.
+- **Scientific Metrics (`python/metrics.py`)**: Dependency-free binary
+  segmentation metrics with configurable-tolerance boundary F1, directed/axial
+  angular evaluation, acquisition-group bootstrap intervals, and explicit
+  abstention/coverage reporting.
+- **Rust Geometry Crate (`crates/wake-geometry`)**: Connected-component
+  labeling, GDAL-style affine coordinate mapping, and undirected principal-axis
+  orientation. Connected components are not represented as
+  instance-segmentation results.
 
-### Prerequisites
+Dataset-specific summaries remain blank until the downloaded release is
+verified, extracted, and audited. This repository does not yet register
+segmentation runs or report measured benchmark results. The original source
+archive and extracted images remain outside Git.
 
-List anything the user needs to have installed before they can use this project.
+## Screenshots
 
-### Installation
+### Overview & Scene Workspace
+
+![Overview workspace](docs/screenshots/overview.png)
+
+### Dataset Explorer
+
+Live acquisition progress, checksum status, processing readiness pipeline, and
+inventory state backed by `/api/dataset/status`.
+
+![Dataset Explorer view](docs/screenshots/dataset-explorer.png)
+
+### Methodology
+
+Measurement conventions for axial (`180°`) vs. directed (`360°`) error, AIS
+reference interpretation, and Kelvin wake context.
+
+![Methodology view](docs/screenshots/methodology.png)
+
+## Requirements
+
+- Node.js compatible with the installed Next.js release (Node 22 works).
+- pnpm 10.6.3, Python 3.10+, Rust stable, and `make`.
+- Network access for Zenodo ingestion.
+- About 1.6 GB for the archive, with additional space required for extraction.
+
+## Start the application
 
 ```bash
-# Clone the repository
-git clone https://github.com/username/repo-name.git
-cd repo-name
-
-# Install dependencies
-# add your install command here
+make setup
+make dev
 ```
 
-### Usage
+Open `http://localhost:3000`. The interface reports that no scene is available
+until the dataset has completed local ingestion; it never substitutes generated
+imagery or synthetic measurements.
+
+## Acquire and audit UEIKAP SAR
 
 ```bash
-# Add your run command here
+make download-data
+make extract-data
+make audit-data
 ```
 
-## Contributing
+You can also invoke the acquisition CLI directly:
 
-We'd love to accept your patches and contributions to this project. There are just a few guidelines you need to follow.
+```bash
+python3 python/wakefield.py download
+python3 python/wakefield.py extract
+python3 python/wakefield.py audit
+```
 
-### [Code of Conduct](./CODE_OF_CONDUCT.md)
+Only `UEIKAP_SAR.zip` and `README_UEIKAP.md` are fetched from
+[Zenodo record 18391027](https://zenodo.org/records/18391027). The optical
+archive is not selected. The local inventory is written to
+`data/manifests/ueikap-sar.json`; see [the audit status](docs/dataset-audit.md).
+Extraction checks every ZIP entry against absolute paths, parent traversal, and
+symbolic links before writing it.
 
-This project follows the [Contributor Covenant](https://www.contributor-covenant.org/) as its Code of Conduct, and we expect all project participants to adhere to it. Kindly read the [full guide](./CODE_OF_CONDUCT.md) to understand what actions will not be tolerated.
+## Development checks
 
-### [Contributing Guide](./CONTRIBUTING.md)
+```bash
+make lint
+make build
+make test
+```
 
-Read our [contributing guide](./CONTRIBUTING.md) to learn about our development process, how to propose bug fixes and improvements, and how to build and test your changes to the project.
+Individual component checks:
 
-### Issues
+```bash
+pnpm --dir apps/web lint
+pnpm --dir apps/web build
+cargo fmt --all -- --check
+cargo test --workspace
+python3 -m unittest discover -s python/tests -v
+```
 
-Feel free to submit issues and enhancement requests. Use the template provided when creating an issue to ensure your request is clear and actionable.
+The current audit utility uses only the Python standard library. Accurate TIFF
+advanced TIFF metadata, map display, annotation rasterization, split construction,
+segmentation, PyO3 bindings, advanced geometric methods, AIS matching, a
+data-backed evaluation pipeline, and API backends remain future implementation
+work. No analytics are presented as measured until the underlying pipeline
+exists and has run. See [project status and limitations](docs/project-status.md)
+for the current research and software scope.
 
-See the open issues for a complete list of proposed features (and known issues).
+## Attribution
+
+UEIKAP is a separate third-party dataset distributed under CC BY 4.0; its
+license and attribution requirements apply to the dataset and derivatives, not
+to this software license. The dataset is downloaded separately and is not
+included in this repository. See [the dataset record](https://zenodo.org/records/18391027)
+for its authors, citation, and license. Third-party dependencies retain their
+respective licenses.
+
+## Data citation
+
+Mazzeo, A., Cristofano, A. C., Vavasori, P., Scarpa, G. M., Bonaldo, D.,
+Vernengo, G., & Graziano, M. D. (2026). _UEIKAP_DATASET_ (Version 1.0).
+[Zenodo](https://doi.org/10.5281/zenodo.18391027). Cite the dataset authors and
+preserve attribution when using the data or derivatives. The related article,
+“Automated wake detection from marine satellite imagery: lessons learned,
+methods, and perspectives from the UEIKAP project,” is available at
+[doi:10.1016/j.apor.2026.105245](https://doi.org/10.1016/j.apor.2026.105245).
 
 ## License & Custom Work
 

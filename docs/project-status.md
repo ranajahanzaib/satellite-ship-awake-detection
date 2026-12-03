@@ -1,0 +1,38 @@
+# Project status and limitations
+
+WAKEFIELD is an early-stage research software project. It provides a scientific
+interface foundation and initial data, geometry, and evaluation utilities. It
+does not yet provide a complete ship-wake analysis pipeline or validated model.
+
+## Available now
+
+- A responsive research interface with dataset acquisition status and
+  methodology views, plus a local pixel-space viewer for extracted PNG, JPEG,
+  WebP scene chips, and GeoTIFF first-band rendering with available CRS and
+  pixel-spacing metadata.
+- A resumable Zenodo downloader for the UEIKAP SAR archive and its dataset
+  README, with published checksum verification.
+- Safe ZIP extraction and a standard-library inventory utility that samples
+  JSON annotation schemas without claiming unverified relationships.
+- Rust primitives for binary connected components, affine coordinate mapping,
+  and undirected principal-axis orientation.
+- Python utilities for binary-mask metrics, boundary F1, axial and directed
+  angular evaluation, and acquisition-group bootstrap intervals.
+- Local commands for setup, development, linting, builds, and tests.
+
+## Not available yet
+
+- Audited scene imagery, raster properties, annotation and AIS schemas, or
+  verified relationships among source files.
+- Preprocessing, annotation normalization, grouped data splits, model training,
+  inference, or model benchmark results.
+- Ship-to-wake association, AIS matching, a database, or a backend API.
+- A map baselayer, georeferenced annotation overlays, and image-linked
+  measurement or error analysis.
+
+The dataset is retrieved separately and is not included in the repository. Run
+the acquisition, extraction, and audit commands in the root README to inspect a
+local copy. Until those steps produce measured evidence, the interface marks
+imagery and dataset-specific measurements as unavailable. Evaluation against
+the supplied UEIKAP AIS references must be described as reference agreement;
+those records were used in labeling and validation.

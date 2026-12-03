@@ -2,8 +2,8 @@
 
 ## Reporting a Vulnerability
 
-Please do not report security vulnerabilities through public GitHub issues.
+Please do not report security vulnerabilities through public issues or pull requests.
 
-Instead, report them via GitHub's private [Security Advisories](../../security/advisories/new) feature. Include as much detail as possible: a description of the issue, steps to reproduce, and potential impact.
+Email [work@withrana.com](mailto:work@withrana.com) with the subject “WAKEFIELD security report.” Include the affected version or commit, steps to reproduce, and the potential impact. Do not include real vessel identifiers, credentials, or other sensitive data in a report.
 
-You can expect an acknowledgment within 48 hours and a resolution timeline once the issue is confirmed.
+The maintainer will acknowledge reports as soon as practicable and coordinate any fix and disclosure with the reporter. Please allow reasonable time for a response before disclosing an issue publicly.

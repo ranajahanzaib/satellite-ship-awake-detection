@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: >-
+  If you use WAKEFIELD in research, please cite the software and the datasets
+  used in your analysis. Cite UEIKAP separately when using its data.
+title: "WAKEFIELD: SAR Ship-Wake Research Observatory"
+version: 0.1.0
+authors:
+  - family-names: Rana
+    given-names: Jahanzaib
+repository-code: "https://github.com/ranajahanzaib/satellite-ship-awake-detection"
+license: MIT
+keywords:
+  - synthetic aperture radar
+  - ship wakes
+  - remote sensing
+  - scientific software
+abstract: >-
+  WAKEFIELD is a research workspace and set of tools for studying ship-wake
+  geometry in Sentinel-1 SAR imagery while preserving the distinction between
+  wake orientation, inferred movement direction, and AIS reference quantities.
