@@ -1,0 +1,15 @@
+{
+  "dataset_name": "UEIKAP Sentinel-1 SAR subset",
+  "record_id": "18391027",
+  "record_url": "https://zenodo.org/records/18391027",
+  "doi": "10.5281/zenodo.18391027",
+  "version": "1.0",
+  "license": "CC BY 4.0",
+  "selected_archive": {
+    "filename": "UEIKAP_SAR.zip",
+    "size_bytes": 1571288093,
+    "checksum": "md5:356148359a9ae6b7ae3d3cec2fb61304"
+  },
+  "selected_readme": "README_UEIKAP.md",
+  "excluded_archive": "UEIKAP_optical.zip"
+}
