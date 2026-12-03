@@ -1,0 +1,10 @@
+[package]
+name = "wake-geometry"
+version = "0.1.0"
+edition = "2024"
+description = "Ambiguity-aware pixel and local-frame ship-wake geometry primitives"
+license = "MIT"
+
+[lib]
+name = "wake_geometry"
+path = "src/lib.rs"
