@@ -1,9 +1,9 @@
 # Local database and services
 
 Docker Compose starts PostgreSQL 17 with PostGIS, applies SQLx migrations,
-and starts the web interface. The database volume persists across restarts.
-The current web interface reads its dataset files from disk. Database access
-will be used by the backend when it is available.
+and starts the API and web interface. The database volume persists across restarts.
+The web interface reads its dataset files from disk. The API uses the database
+for the research catalog and job queue.
 
 ## Start
 

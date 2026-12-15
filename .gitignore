@@ -40,3 +40,6 @@ data/manifests/ueikap-sar-summary.json
 data/manifests/zenodo-release.json
 
 PLAN.md
+
+# Local research artifacts
+/artifacts/

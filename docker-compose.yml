@@ -28,6 +28,31 @@ services:
         condition: service_healthy
     restart: "no"
 
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-wakefield}:${POSTGRES_PASSWORD:-wakefield_dev}@db:5432/${POSTGRES_DB:-wakefield}
+      API_BIND: 0.0.0.0:8080
+      ARTIFACT_ROOT: /app/artifacts
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      JOB_CAPACITY: ${JOB_CAPACITY:-64}
+      JOB_CONCURRENCY: ${JOB_CONCURRENCY:-2}
+      MIGRATE_ON_START: "false"
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    volumes:
+      - artifact_data:/app/artifacts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   web:
     build:
       context: .
@@ -40,3 +65,4 @@ services:
 
 volumes:
   postgres_data:
+  artifact_data:
