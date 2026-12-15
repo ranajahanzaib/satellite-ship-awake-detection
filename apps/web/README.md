@@ -37,3 +37,8 @@ Touch gestures on an available image support dragging and pinch zoom.
 
 Transitions respect the system's reduced-motion preference. Run the URL state
 tests with `pnpm test`.
+
+## Wake Geometry Lab
+
+The [lab guide](../../docs/wake-geometry-lab.md) describes local annotation
+bundles, coordinate conventions, and profile interpretation.

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import WakeGeometryLab from "./wake-geometry-lab";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { pages, readWorkspace, sections, workspaceSearch, type WorkspaceState } from "./workspace-state";
@@ -938,7 +939,9 @@ export default function Home() {
                 </div>
               </section>
             </div>
-          ) : ["Wake Geometry", "Reference Agreement", "Model Benchmark", "Experiments", "Error Atlas"].includes(active) ? (
+          ) : active === "Wake Geometry" ? (
+            <WakeGeometryLab />
+          ) : ["Reference Agreement", "Model Benchmark", "Experiments", "Error Atlas"].includes(active) ? (
             <section className="panel method-panel">
               <span className="section-kicker">WORKSPACE STATUS</span>
               <h2>View not yet available</h2>
