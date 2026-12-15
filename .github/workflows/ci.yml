@@ -68,7 +68,7 @@ jobs:
       - name: Build geometry extension
         run: uv run --locked --extra cpu maturin develop --locked
       - name: Test Python utilities and bindings
-        run: uv run --locked --extra cpu pytest python/tests python/integration/tests
+        run: uv run --locked --extra cpu pytest python/tests python/integration/tests python/workflow_tests
       - name: Verify CUDA dependency resolution
         run: uv sync --locked --extra cu130 --python ${{ matrix.python-version }} --python-platform x86_64-unknown-linux-gnu --dry-run
 

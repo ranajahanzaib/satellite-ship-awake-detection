@@ -35,6 +35,10 @@ independent external validation.
   segmentation metrics with configurable-tolerance boundary F1, directed/axial
   angular evaluation, acquisition-group bootstrap intervals, and explicit
   abstention/coverage reporting.
+- **Binary raster workflow (`python/workflow.py`)**: Validates aligned
+  image and mask pairs, splits by acquisition, trains threshold and logistic
+  baselines, and evaluates held-out pixels. Inputs must be normalized from
+  verified source annotations before running the workflow.
 - **Rust Geometry Crate (`crates/wake-geometry`)**: Connected-component
   labeling, affine coordinate mapping, principal axes, polygonization,
   skeleton paths, minimum-area rectangles, robust line fitting, and circular
@@ -144,13 +148,14 @@ cargo test --workspace
 python3 -m unittest discover -s python/tests -v
 ```
 
-The current audit utility uses only the Python standard library. Accurate TIFF
-advanced TIFF metadata, map display, annotation rasterization, split construction,
-segmentation, AIS matching, a
-data-backed evaluation pipeline, and API backends remain future implementation
-work. No analytics are presented as measured until the underlying pipeline
-exists and has run. See [project status and limitations](docs/project-status.md)
-for the current research and software scope.
+The acquisition and inventory utility uses only the Python standard library.
+See the [development and reproduction guide](docs/development.md) for the
+command reference and normalized input requirements. The
+[architecture guide](docs/architecture.md), [API guide](docs/api.md), and
+[troubleshooting guide](docs/troubleshooting.md) describe the local services
+and their limits. Source annotation conversion and AIS matching still require
+verified source schemas. See [project status](docs/project-status.md) for
+current research and software scope.
 
 ## Attribution
 

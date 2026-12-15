@@ -41,6 +41,49 @@ case insensitive substring. Other filters use equality.
 `PATCH /api/v1/runs/{id}/status` changes a run from pending to running or
 cancelled, or from running to completed, failed, or cancelled.
 
+Create datasets, versions, acquisitions, splits, models, experiments, and runs
+in dependency order using the corresponding collection endpoints. The
+workflow's `import-results` command posts aggregate metrics to
+`/api/v1/evaluation` for an existing run. Its scope records the partition,
+model and split checksums, and the pixel sample unit. See the
+[development guide](development.md) for workflow inputs and commands.
+
+## Create requests
+
+POST bodies are JSON objects. UUID fields refer to records returned by earlier
+requests. Optional metadata, configuration, parameters, scope, and uncertainty
+fields must be objects when supplied. The OpenAPI document lists all fields.
+
+| Collection | Required fields |
+| --- | --- |
+| `datasets` | `name` |
+| `dataset-versions` | `dataset_id`, `version` |
+| `acquisitions` | `dataset_version_id`, `acquisition_key` |
+| `scenes` | `dataset_version_id`, `acquisition_id`, `scene_key` |
+| `chips` | `scene_id`, `chip_key`, `column_offset`, `row_offset`, `width`, `height` |
+| `splits` | `dataset_version_id`, `name`, `strategy` |
+| `models` | `name`, `version`, `architecture` |
+| `experiments` | `model_id`, `split_id`, `name` |
+| `runs` | `experiment_id`, `model_id` |
+| `evaluation` | `run_id`, `metric_name`, `sample_count` |
+| `evaluation-samples` | `metric_id`, `sample_key` |
+| `artifacts` | `uri`, `kind` |
+| `source-files` | `dataset_version_id`, `relative_path` |
+| `checkpoints` | `model_id`, `artifact_manifest_id` |
+
+For example, create a dataset with:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/datasets \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Local study","description":"Locally verified inputs"}'
+```
+
+Use the returned `id` as `dataset_id` when creating a version. A split
+membership body contains `split_id`, `dataset_version_id`, `acquisition_id`,
+and `partition`. A run starts in `pending`; update its status as the
+experiment progresses.
+
 Scene and chip footprints accept GeoJSON Polygon or MultiPolygon objects in
 longitude and latitude coordinates. Affine coefficients use the order
 `[a,b,c,d,e,f]` for `x=a*column+b*row+c` and `y=d*column+e*row+f`.
