@@ -15,7 +15,9 @@ does not yet provide a complete ship-wake analysis pipeline or validated model.
 - Safe ZIP extraction and a standard-library inventory utility that samples
   JSON annotation schemas without claiming unverified relationships.
 - Rust primitives for binary connected components, affine coordinate mapping,
-  and undirected principal-axis orientation.
+  principal axes, polygonization, skeleton paths, minimum-area rectangles,
+  robust line fitting, and circular bootstrap intervals. PyO3 bindings expose
+  these operations. See the [geometry guide](wake-geometry.md).
 - Python utilities for binary-mask metrics, boundary F1, axial and directed
   angular evaluation, and acquisition-group bootstrap intervals.
 - Local commands for setup, development, linting, builds, and tests.

@@ -8,3 +8,6 @@ license = "MIT"
 [lib]
 name = "wake_geometry"
 path = "src/lib.rs"
+
+[dependencies]
+geo = { version = "0.34.0", default-features = false }

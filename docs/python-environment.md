@@ -43,5 +43,6 @@ dependencies, run `uv lock` and commit the updated lockfile.
 
 The Maturin configuration builds the PyO3 extension from
 `python/integration`. Its `axial_orientation` and `angular_error` functions
-expose the Rust geometry primitives. Orientations are axial unless a directed
+expose the Rust geometry primitives. See the [geometry guide](wake-geometry.md)
+for the available operations. Orientations are axial unless a directed
 angular error is explicitly requested.

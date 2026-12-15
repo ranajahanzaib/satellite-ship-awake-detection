@@ -36,8 +36,10 @@ independent external validation.
   angular evaluation, acquisition-group bootstrap intervals, and explicit
   abstention/coverage reporting.
 - **Rust Geometry Crate (`crates/wake-geometry`)**: Connected-component
-  labeling, GDAL-style affine coordinate mapping, and undirected principal-axis
-  orientation. Connected components are not represented as
+  labeling, affine coordinate mapping, principal axes, polygonization,
+  skeleton paths, minimum-area rectangles, robust line fitting, and circular
+  bootstrap intervals. Python bindings are available through PyO3. See the
+  [geometry guide](docs/wake-geometry.md). Connected components are not represented as
   instance-segmentation results.
 
 Dataset-specific summaries remain blank until the downloaded release is
@@ -132,7 +134,7 @@ python3 -m unittest discover -s python/tests -v
 
 The current audit utility uses only the Python standard library. Accurate TIFF
 advanced TIFF metadata, map display, annotation rasterization, split construction,
-segmentation, PyO3 bindings, advanced geometric methods, AIS matching, a
+segmentation, AIS matching, a
 data-backed evaluation pipeline, and API backends remain future implementation
 work. No analytics are presented as measured until the underlying pipeline
 exists and has run. See [project status and limitations](docs/project-status.md)
