@@ -1,0 +1,13 @@
+[package]
+name = "wake-geometry-python"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+name = "wake_geometry_py"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["abi3-py312"] }
+wake-geometry = { path = "../../crates/wake-geometry" }
