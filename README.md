@@ -114,6 +114,12 @@ Start PostgreSQL, run migrations, and launch the web interface with
 `docker compose up --build -d`. See the [database guide](docs/database.md)
 for configuration, dataset mounting, and migration commands.
 
+## Research API
+
+The Rust service provides the research catalog, evaluation routes, and a
+persistent job queue. See the [API guide](docs/api.md) for endpoints and
+configuration. Compose starts it on localhost port 8080.
+
 ## Python scientific environment
 
 Install the locked CPU environment with `uv sync --locked --extra cpu`.

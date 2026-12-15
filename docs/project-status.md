@@ -21,7 +21,9 @@ does not yet provide a complete ship-wake analysis pipeline or validated model.
 - Python utilities for binary-mask metrics, boundary F1, axial and directed
   angular evaluation, and acquisition-group bootstrap intervals.
 - PostgreSQL and PostGIS infrastructure with SQLx migrations and a local
-  Compose setup for the database, migration runner, and web interface.
+  Compose setup for the database, migration runner, API, and web interface.
+- A typed research API with catalog and evaluation routes, OpenAPI, and a
+  persistent job queue with cancellation and event streams.
 - Local commands for setup, development, linting, builds, and tests.
 
 ## Not available yet
