@@ -6,6 +6,11 @@
 
 use std::collections::VecDeque;
 
+mod shapes;
+mod statistics;
+pub use shapes::*;
+pub use statistics::*;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Point {
     pub x: f64,
@@ -50,6 +55,8 @@ pub enum GeometryError {
     MaskSizeMismatch,
     InvalidConnectivity,
     NonFiniteCoordinate,
+    InvalidGeometry,
+    InvalidParameter,
 }
 
 /// Principal-component axis in the input point coordinate frame.
@@ -79,9 +86,15 @@ pub fn principal_axis(points: &[Point]) -> Result<AxisEstimate, GeometryError> {
         let y = p.y - mean_y;
         (xx + x * x / n, yy + y * y / n, xy + x * y / n)
     });
-    let discriminant = ((xx - yy).powi(2) + 4.0 * xy.powi(2)).sqrt();
+    let discriminant = (xx - yy).hypot(2.0 * xy);
+    if !xx.is_finite() || !yy.is_finite() || !xy.is_finite() || !discriminant.is_finite() {
+        return Err(GeometryError::InvalidGeometry);
+    }
     let major = ((xx + yy + discriminant) / 2.0).max(0.0);
     let minor = ((xx + yy - discriminant) / 2.0).max(0.0);
+    if !major.is_finite() || !minor.is_finite() {
+        return Err(GeometryError::InvalidGeometry);
+    }
     let anisotropy = if major > f64::EPSILON {
         (major - minor) / major
     } else {
@@ -185,7 +198,12 @@ pub fn angular_error_deg(
         return Err(GeometryError::NonFiniteCoordinate);
     }
     let period: f64 = if directed { 360.0 } else { 180.0 };
-    Ok(((estimate - reference + period / 2.0).rem_euclid(period) - period / 2.0).abs())
+    Ok(
+        ((estimate.rem_euclid(period) - reference.rem_euclid(period) + period / 2.0)
+            .rem_euclid(period)
+            - period / 2.0)
+            .abs(),
+    )
 }
 
 /// Convert a local east/north vector to clockwise-from-north bearing.
@@ -201,7 +219,8 @@ pub fn local_enu_bearing_deg(east: f64, north: f64) -> Result<Option<f64>, Geome
 }
 
 fn normalize_axial(angle: f64) -> f64 {
-    angle.rem_euclid(180.0)
+    let wrapped = angle.rem_euclid(180.0);
+    if wrapped >= 180.0 { 0.0 } else { wrapped }
 }
 
 #[cfg(test)]
