@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+.pnpm-store
+.venv
+target
+data
+artifacts
+PLAN.md

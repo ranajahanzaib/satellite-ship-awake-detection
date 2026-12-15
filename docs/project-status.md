@@ -20,6 +20,8 @@ does not yet provide a complete ship-wake analysis pipeline or validated model.
   these operations. See the [geometry guide](wake-geometry.md).
 - Python utilities for binary-mask metrics, boundary F1, axial and directed
   angular evaluation, and acquisition-group bootstrap intervals.
+- PostgreSQL and PostGIS infrastructure with SQLx migrations and a local
+  Compose setup for the database, migration runner, and web interface.
 - Local commands for setup, development, linting, builds, and tests.
 
 ## Not available yet
@@ -28,7 +30,7 @@ does not yet provide a complete ship-wake analysis pipeline or validated model.
   verified relationships among source files.
 - Preprocessing, annotation normalization, grouped data splits, model training,
   inference, or model benchmark results.
-- Ship-to-wake association, AIS matching, a database, or a backend API.
+- Ship-to-wake association, AIS matching, database ingestion, or a backend API.
 - A map baselayer, georeferenced annotation overlays, and image-linked
   measurement or error analysis.
 

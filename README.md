@@ -108,6 +108,12 @@ archive is not selected. The local inventory is written to
 Extraction checks every ZIP entry against absolute paths, parent traversal, and
 symbolic links before writing it.
 
+## Local database and services
+
+Start PostgreSQL, run migrations, and launch the web interface with
+`docker compose up --build -d`. See the [database guide](docs/database.md)
+for configuration, dataset mounting, and migration commands.
+
 ## Python scientific environment
 
 Install the locked CPU environment with `uv sync --locked --extra cpu`.

@@ -12,6 +12,7 @@ coverage/
 # Local configuration and credentials
 .env
 .env.*
+!/.env.example
 *.pem
 
 # Editor and operating-system files
