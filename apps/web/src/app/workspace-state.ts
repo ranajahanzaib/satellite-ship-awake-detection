@@ -40,9 +40,9 @@ export function readWorkspace(search: string): WorkspaceState {
   return {
     page,
     scene: (params.get("scene") ?? "").slice(0, 2048),
-    zoom: bounded(params.get("zoom"), 100, 25, 300),
+    zoom: bounded(params.get("zoom"), 100, page === "SAR Workstation" ? 1 : 25, page === "SAR Workstation" ? 100000 : 300),
     contrast: bounded(params.get("contrast"), 58, 0, 100),
-    pan: { x: bounded(params.get("x"), 0, -10000, 10000), y: bounded(params.get("y"), 0, -10000, 10000) },
+    pan: { x: bounded(params.get("x"), 0, page === "SAR Workstation" ? -10000000 : -10000, page === "SAR Workstation" ? 10000000 : 10000), y: bounded(params.get("y"), 0, page === "SAR Workstation" ? -10000000 : -10000, page === "SAR Workstation" ? 10000000 : 10000) },
     layers: layerNames === null ? { ...defaultWorkspace.layers } : {
       wakes: enabled.has("wakes"),
       hulls: enabled.has("hulls"),

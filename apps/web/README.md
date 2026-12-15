@@ -42,3 +42,8 @@ tests with `pnpm test`.
 
 The [lab guide](../../docs/wake-geometry-lab.md) describes local annotation
 bundles, coordinate conventions, and profile interpretation.
+
+## SAR Workstation
+
+The [workstation guide](../../docs/sar-workstation.md) covers raster controls,
+comparison modes, and the local layer bundle format.

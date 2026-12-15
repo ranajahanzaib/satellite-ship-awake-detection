@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import WakeGeometryLab from "./wake-geometry-lab";
+import SarWorkstation from "./sar-workstation";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { pages, readWorkspace, sections, workspaceSearch, type WorkspaceState } from "./workspace-state";
@@ -232,10 +233,10 @@ export default function Home() {
         if (destination) { event.preventDefault(); navigate(destination); }
       } else if (event.key === "+" || event.key === "=") {
         event.preventDefault();
-        setZoom((value) => Math.min(300, value + 25));
+        setZoom((value) => Math.min(workspaceRef.current.page === "SAR Workstation" ? 100000 : 300, value + 25));
       } else if (event.key === "-") {
         event.preventDefault();
-        setZoom((value) => Math.max(25, value - 25));
+        setZoom((value) => Math.max(workspaceRef.current.page === "SAR Workstation" ? 1 : 25, value - 25));
       } else if (event.key.toLowerCase() === "b") {
         toggleNavigation();
       }
@@ -939,6 +940,9 @@ export default function Home() {
                 </div>
               </section>
             </div>
+          ) : active === "SAR Workstation" ? (
+            <SarWorkstation scenes={sceneIndex?.scenes ?? []} scene={selectedScenePath} setScene={setSelectedScenePath}
+              zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} layers={layers} setLayers={setLayers} />
           ) : active === "Wake Geometry" ? (
             <WakeGeometryLab />
           ) : ["Reference Agreement", "Model Benchmark", "Experiments", "Error Atlas"].includes(active) ? (
