@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { pages, readWorkspace, sections, workspaceSearch, type WorkspaceState } from "./workspace-state";
 
 type DatasetStatus = {
   archive: {
@@ -49,21 +52,6 @@ function formatBytes(value: number): string {
   return `${amount.toFixed(1)} ${units[unit]}`;
 }
 
-const sections = [
-  {
-    group: "OBSERVATORY",
-    items: ["Overview", "Scene Atlas", "Dataset Explorer"],
-  },
-  {
-    group: "ANALYSIS",
-    items: ["SAR Workstation", "Wake Geometry", "Reference Agreement"],
-  },
-  {
-    group: "RESEARCH",
-    items: ["Model Benchmark", "Experiments", "Error Atlas", "Methodology"],
-  },
-];
-
 function Glyph({ name }: { name: string }) {
   const paths: Record<string, string> = {
     Overview: "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
@@ -104,10 +92,61 @@ export default function Home() {
   const [zoom, setZoom] = useState(100);
   const rasterCanvasRef = useRef<HTMLCanvasElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const pages = useMemo(() => sections.flatMap((section) => section.items), []);
-  const shown = pages.filter((page) =>
-    page.toLowerCase().includes(query.toLowerCase()),
-  );
+  const shellRef = useRef<HTMLElement>(null);
+  const sidebarWidth = useRef<string | null>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const closeNavRef = useRef<HTMLButtonElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const searchDialog = useRef<HTMLDialogElement>(null);
+  const sheetDialog = useRef<HTMLDialogElement>(null);
+  const [navCollapsed, setNavCollapsed] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const [compactViewport, setCompactViewport] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchIndex, setSearchIndex] = useState(0);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinchDistance = useRef<number | null>(null);
+  const shortcutPrefix = useRef(false);
+  const shortcutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shown = pages.filter((page) => page.toLowerCase().includes(query.trim().toLowerCase()));
+  const workspaceRef = useRef<WorkspaceState>({ page: active, scene: selectedScenePath, zoom, contrast, pan, layers });
+  useEffect(() => {
+    workspaceRef.current = { page: active, scene: selectedScenePath, zoom, contrast, pan, layers };
+  }, [active, selectedScenePath, zoom, contrast, pan, layers]);
+
+  function restoreWorkspace(state: WorkspaceState) {
+    setActive(state.page);
+    setSelectedScenePath(state.scene);
+    setZoom(state.zoom);
+    setContrast(state.contrast);
+    setLayers(state.layers);
+    setPan(state.pan);
+    setSceneDimensions("");
+    setSceneGeoInfo("");
+  }
+
+  function navigate(page: string) {
+    if (!pages.includes(page)) return;
+    const next = { ...workspaceRef.current, page };
+    if (page !== workspaceRef.current.page) {
+      window.history.replaceState(null, "", window.location.pathname + workspaceSearch(workspaceRef.current) + window.location.hash);
+      window.history.pushState(null, "", window.location.pathname + workspaceSearch(next) + window.location.hash);
+      setActive(page);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    setNotice("");
+    setNavOpen(false);
+    setSearchOpen(false);
+    setQuery("");
+  }
+
+  function toggleNavigation() {
+    if (window.matchMedia("(max-width: 820px)").matches) setNavOpen((value) => !value);
+    else setNavCollapsed((value) => !value);
+  }
   const ingestionMessage = !datasetStatus
     ? "Reading the local archive and inventory state…"
     : datasetStatus.archive.checksum_verified
@@ -124,16 +163,198 @@ export default function Home() {
   const selectedSceneUrl = selectedScene?.url;
   const selectedSceneKind = selectedScene?.kind;
   useEffect(() => {
+    const media = window.matchMedia("(max-width: 820px)");
+    const update = () => { setCompactViewport(media.matches); if (!media.matches) setNavOpen(false); };
+    media.addEventListener("change", update);
+    queueMicrotask(update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    queueMicrotask(() => {
+      if (!mounted) return;
+      restoreWorkspace(readWorkspace(window.location.search));
+      setRestored(true);
+    });
+    const onPop = () => {
+      restoreWorkspace(readWorkspace(window.location.search));
+      setSearchOpen(false);
+      setNavOpen(false);
+      setSheetOpen(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => { mounted = false; window.removeEventListener("popstate", onPop); };
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    const timer = setTimeout(() => {
+      const search = workspaceSearch({ page: active, scene: selectedScenePath, zoom, contrast, pan, layers });
+      const url = window.location.pathname + search + window.location.hash;
+      if (url !== window.location.pathname + window.location.search + window.location.hash) {
+        window.history.replaceState(null, "", url);
+      }
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [restored, active, selectedScenePath, zoom, contrast, pan, layers]);
+
+  useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        searchRef.current?.focus();
+        setSearchOpen(true);
+        return;
       }
-      if (event.key === "Escape") searchRef.current?.blur();
+      if (event.key === "Escape") {
+        setNavOpen(false);
+        setSearchOpen(false);
+        setSheetOpen(false);
+        shortcutPrefix.current = false;
+        return;
+      }
+      const target = event.target as HTMLElement;
+      if (event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          searchDialog.current?.open || sheetDialog.current?.open) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        setSearchOpen(true);
+      } else if (event.key.toLowerCase() === "g") {
+        shortcutPrefix.current = true;
+        if (shortcutTimer.current) clearTimeout(shortcutTimer.current);
+        shortcutTimer.current = setTimeout(() => { shortcutPrefix.current = false; }, 1000);
+      } else if (shortcutPrefix.current) {
+        shortcutPrefix.current = false;
+        const destinations: Record<string, string> = { o: "Overview", s: "SAR Workstation", d: "Dataset Explorer", w: "Wake Geometry" };
+        const destination = destinations[event.key.toLowerCase()];
+        if (destination) { event.preventDefault(); navigate(destination); }
+      } else if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        setZoom((value) => Math.min(300, value + 25));
+      } else if (event.key === "-") {
+        event.preventDefault();
+        setZoom((value) => Math.max(25, value - 25));
+      } else if (event.key.toLowerCase() === "b") {
+        toggleNavigation();
+      }
     };
     window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
+    return () => {
+      window.removeEventListener("keydown", shortcut);
+      if (shortcutTimer.current) clearTimeout(shortcutTimer.current);
+    };
   }, []);
+
+  useEffect(() => {
+    const dialog = searchDialog.current;
+    if (!dialog) return;
+    if (searchOpen && !dialog.open) { dialog.showModal(); searchRef.current?.focus(); }
+    else if (!searchOpen && dialog.open) dialog.close();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const dialog = sheetDialog.current;
+    if (!dialog) return;
+    if (sheetOpen && !dialog.open) dialog.showModal();
+    else if (!sheetOpen && dialog.open) dialog.close();
+  }, [sheetOpen]);
+
+  useEffect(() => {
+    if (!shellRef.current) return;
+    const shell = shellRef.current;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const width = navCollapsed ? "64px" : window.matchMedia("(max-width: 1100px)").matches ? "205px" : "244px";
+    const previous = sidebarWidth.current;
+    sidebarWidth.current = width;
+    const tween = previous && previous !== width
+      ? gsap.fromTo(shell, { "--sidebar-width": previous }, { "--sidebar-width": width, duration: motion.matches ? 0 : 0.22, ease: "power2.out", overwrite: true })
+      : null;
+    if (!tween) shell.style.setProperty("--sidebar-width", width);
+    const reduce = () => { if (motion.matches) tween?.progress(1); };
+    const resize = () => {
+      tween?.kill();
+      const next = navCollapsed ? "64px" : window.matchMedia("(max-width: 1100px)").matches ? "205px" : "244px";
+      sidebarWidth.current = next;
+      shell.style.setProperty("--sidebar-width", next);
+    };
+    motion.addEventListener("change", reduce);
+    window.addEventListener("resize", resize);
+    return () => {
+      tween?.kill();
+      motion.removeEventListener("change", reduce);
+      window.removeEventListener("resize", resize);
+      shell.style.removeProperty("--sidebar-width");
+    };
+  }, [navCollapsed]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    closeNavRef.current?.focus();
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !sidebarRef.current) return;
+      const elements = [...sidebarRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")].filter((element) => element.getClientRects().length);
+      const first = elements[0];
+      const last = elements.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener("keydown", trap);
+    return () => { document.removeEventListener("keydown", trap); previous?.focus(); };
+  }, [navOpen]);
+
+  useEffect(() => {
+    if (!contentRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tween = gsap.fromTo(contentRef.current, { opacity: 0.8, y: 4 }, { opacity: 1, y: 0, duration: 0.18, ease: "power1.out", clearProps: "opacity,transform" });
+    return () => { tween.kill(); };
+  }, [active]);
+
+  useEffect(() => {
+    if (!navOpen || !shellRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tween = gsap.fromTo(shellRef.current.querySelector(".sidebar"), { x: -20, opacity: 0.8 }, { x: 0, opacity: 1, duration: 0.18, clearProps: "opacity,transform" });
+    return () => { tween.kill(); };
+  }, [navOpen]);
+
+  function pointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (!selectedScene) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      pinchDistance.current = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  }
+
+  function pointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const previous = pointers.current.get(event.pointerId);
+    if (!previous) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 1) {
+      setPan((value) => ({
+        x: Math.max(-10000, Math.min(10000, value.x + event.clientX - previous.x)),
+        y: Math.max(-10000, Math.min(10000, value.y + event.clientY - previous.y)),
+      }));
+    } else if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      const old = pinchDistance.current;
+      if (old && distance) setZoom((value) => Math.min(300, Math.max(25, Math.round(value * distance / old))));
+      pinchDistance.current = distance;
+    }
+  }
+
+  function pointerEnd(event: React.PointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId);
+    pinchDistance.current = null;
+  }
+
+  function toggleLayer(key: keyof typeof layers, element: HTMLElement) {
+    setLayers((old) => ({ ...old, [key]: !old[key] }));
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.fromTo(element.querySelector(".toggle-dot"), { scale: 0.7 }, { scale: 1, duration: 0.2, overwrite: true });
+    }
+  }
   useEffect(() => {
     if (!selectedSceneUrl || selectedSceneKind !== "geotiff") return;
     const controller = new AbortController();
@@ -255,11 +476,7 @@ export default function Home() {
         if (!response.ok) throw new Error("Scene index request failed");
         const index = (await response.json()) as SceneIndex;
         setSceneIndex(index);
-        setSelectedScenePath((current) =>
-          index.scenes.some((scene) => scene.path === current)
-            ? current
-            : (index.scenes[0]?.path ?? ""),
-        );
+        setSelectedScenePath((current) => current || index.scenes[0]?.path || "");
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
@@ -296,12 +513,14 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="shell">
-      <aside className="sidebar">
-        <a
+    <main ref={shellRef} className={`shell ${navCollapsed ? "nav-collapsed" : ""} ${navOpen ? "nav-open" : ""}`} data-active={active}>
+      {navOpen && <button className="nav-scrim" aria-label="Close navigation" onClick={() => setNavOpen(false)} />}
+      <aside className="sidebar" ref={sidebarRef} aria-label="Workspace navigation">
+        <button ref={closeNavRef} className="close-nav" onClick={() => setNavOpen(false)} aria-label="Close navigation drawer">×</button>
+        <Link
           className="brand"
-          href="#overview"
-          onClick={() => setActive("Overview")}
+          href="/"
+          onClick={(event) => { event.preventDefault(); navigate("Overview"); }}
         >
           <span className="brand-mark">
             <i />
@@ -312,24 +531,14 @@ export default function Home() {
             <b>WAKEFIELD</b>
             <small> SAR RESEARCH OBSERVATORY</small>
           </span>
-        </a>
+        </Link>
         <div className="side-rule" />
-        <div className="search-wrap">
-          <span>⌕</span>
-          <input
-            ref={searchRef}
-            aria-label="Search sections"
-            placeholder="Find a workspace"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <kbd>⌘ K</kbd>
-        </div>
+        <button className="search-wrap search-trigger" onClick={() => setSearchOpen(true)} aria-label="Search workspaces">
+          <span>⌕</span><span className="search-label">Find a workspace</span><kbd>⌘ K</kbd>
+        </button>
         <nav aria-label="Research workspaces">
           {sections.map((section) => {
-            const matches = section.items.filter((item) =>
-              shown.includes(item),
-            );
+            const matches = section.items;
             if (!matches.length) return null;
             return (
               <div className="nav-group" key={section.group}>
@@ -338,10 +547,9 @@ export default function Home() {
                   <button
                     key={item}
                     className={`nav-item ${active === item ? "selected" : ""}`}
-                    onClick={() => {
-                      setActive(item);
-                      setNotice("");
-                    }}
+                    aria-label={item}
+                    aria-current={active === item ? "page" : undefined}
+                    onClick={() => navigate(item)}
                   >
                     <Glyph name={item} />
                     <span>{item}</span>
@@ -381,9 +589,14 @@ export default function Home() {
 
       <section className="main-area">
         <header className="topbar">
-          <div className="breadcrumbs">
-            <span>Observatory</span>
+          <div className="breadcrumbs" aria-label="Breadcrumb">
+            <button className="nav-toggle" onClick={toggleNavigation} aria-label="Toggle navigation" aria-expanded={compactViewport ? navOpen : !navCollapsed}>☰</button>
+            <button className="crumb-home" onClick={() => navigate("Overview")}>Observatory</button>
             <span className="crumb-slash">/</span>
+            {active !== "Overview" && active !== "Dataset Explorer" && active !== "Scene Atlas" && active !== "Methodology" && <>
+              <span className="crumb-group">{sections.find((section) => (section.items as readonly string[]).includes(active))?.group.toLowerCase()}</span>
+              <span className="crumb-slash">/</span>
+            </>}
             <b>{active}</b>
           </div>
           <div className="top-actions">
@@ -401,14 +614,14 @@ export default function Home() {
             </button>
             <button
               className="help-button"
-              onClick={() => setActive("Methodology")}
+              onClick={() => navigate("Methodology")}
             >
               Help &amp; methods <span>↗</span>
             </button>
           </div>
         </header>
 
-        <div className="content">
+        <div className="content" ref={contentRef}>
           <div className="eyebrow">
             <span className="eyebrow-line" /> SENTINEL-1 · SHIP-WAKE GEOMETRY{" "}
             <span className="eyebrow-index">RESEARCH NOTE 001</span>
@@ -725,6 +938,13 @@ export default function Home() {
                 </div>
               </section>
             </div>
+          ) : ["Wake Geometry", "Reference Agreement", "Model Benchmark", "Experiments", "Error Atlas"].includes(active) ? (
+            <section className="panel method-panel">
+              <span className="section-kicker">WORKSPACE STATUS</span>
+              <h2>View not yet available</h2>
+              <p>This workspace has no registered view or measured results yet.</p>
+              <button className="full-link" onClick={() => navigate("SAR Workstation")}>Open SAR Workstation <span>→</span></button>
+            </section>
           ) : (
             <>
               <div className="workspace-grid">
@@ -737,7 +957,7 @@ export default function Home() {
                       <h2>Scene workspace</h2>
                     </div>
                     <div className="view-tools">
-                      <button title="Fit to view" onClick={() => setZoom(100)}>
+                      <button title="Fit to view" onClick={() => { setZoom(100); setPan({ x: 0, y: 0 }); }}>
                         ⌗
                       </button>
                       <button
@@ -768,6 +988,12 @@ export default function Home() {
                   </div>
                   <div
                     className={`raster-stage ${selectedScene ? "has-scene" : ""}`}
+                    onPointerDown={pointerDown}
+                    onPointerMove={pointerMove}
+                    onPointerUp={pointerEnd}
+                    onPointerCancel={pointerEnd}
+                    onLostPointerCapture={pointerEnd}
+                    aria-label="Scene image viewer"
                   >
                     <div className="raster-grid" />
                     <div className="raster-crosshair horizontal" />
@@ -780,7 +1006,7 @@ export default function Home() {
                             className="scene-image"
                             aria-label={`Rendered SAR GeoTIFF ${selectedScene.path}`}
                             style={{
-                              transform: `scale(${zoom / 100})`,
+                              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})`,
                               filter: `contrast(${contrast / 58})`,
                             }}
                           />
@@ -793,7 +1019,7 @@ export default function Home() {
                             unoptimized
                             sizes="(max-width: 980px) 100vw, 70vw"
                             style={{
-                              transform: `scale(${zoom / 100})`,
+                              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})`,
                               filter: `contrast(${contrast / 58})`,
                             }}
                             onLoad={(event) => {
@@ -873,9 +1099,13 @@ export default function Home() {
                         setSceneDimensions("");
                         setSceneGeoInfo("");
                         setZoom(100);
+                        setPan({ x: 0, y: 0 });
                       }}
                       disabled={!sceneIndex?.scenes.length}
                     >
+                      {selectedScenePath && sceneIndex && !selectedScene && (
+                        <option value={selectedScenePath}>Requested scene unavailable</option>
+                      )}
                       {sceneIndex?.scenes.length ? (
                         sceneIndex.scenes.map((scene) => (
                           <option key={scene.path} value={scene.path}>
@@ -897,6 +1127,7 @@ export default function Home() {
                       <span>{sceneIndex.omitted_count} more omitted</span>
                     ) : null}
                   </div>
+                  <button className="mobile-controls-trigger" onClick={() => setSheetOpen(true)}>Display controls <span>↑</span></button>
                   <div className="layer-bar">
                     <div className="layer-title">
                       DISPLAY LAYERS <span>·</span>
@@ -912,9 +1143,7 @@ export default function Home() {
                         key={key}
                         aria-pressed={layers[key]}
                         className={`layer-toggle ${layers[key] ? "on" : ""}`}
-                        onClick={() =>
-                          setLayers((old) => ({ ...old, [key]: !old[key] }))
-                        }
+                        onClick={(event) => toggleLayer(key, event.currentTarget)}
                       >
                         <span className={`layer-swatch ${color}`} />
                         {label}
@@ -930,16 +1159,13 @@ export default function Home() {
                       <span className="section-kicker">SCENE INSPECTOR</span>
                       <h2>Evidence &amp; context</h2>
                     </div>
-                    <button className="more-button" aria-label="More options">
-                      ···
-                    </button>
                   </div>
                   <div className="scene-state">
                     <div className="state-icon">◎</div>
                     <div>
-                      <b>No scene selected</b>
+                      <b>{selectedScene ? "Scene selected" : "No scene selected"}</b>
                       <span>
-                        Choose an indexed sample to inspect its evidence.
+                        {selectedScene ? "Inspect the local image and available metadata." : "Choose an indexed sample to inspect its evidence."}
                       </span>
                     </div>
                   </div>
@@ -1019,7 +1245,7 @@ export default function Home() {
                   )}
                   <button
                     className="full-link"
-                    onClick={() => setActive("Wake Geometry")}
+                    onClick={() => navigate("Wake Geometry")}
                   >
                     Open geometry laboratory <span>→</span>
                   </button>
@@ -1066,7 +1292,7 @@ export default function Home() {
                       Dataset characteristics are measured locally from the
                       selected release.
                     </span>
-                    <button onClick={() => setActive("Dataset Explorer")}>
+                    <button onClick={() => navigate("Dataset Explorer")}>
                       Open dataset explorer <span>→</span>
                     </button>
                   </div>
@@ -1131,6 +1357,51 @@ export default function Home() {
           )}
         </div>
       </section>
+      <dialog ref={searchDialog} className="workspace-dialog" onCancel={() => setSearchOpen(false)} onClose={() => { setSearchOpen(false); setQuery(""); setSearchIndex(0); }}>
+        <div className="dialog-heading"><h2>Search workspaces</h2><button onClick={() => setSearchOpen(false)} aria-label="Close search">×</button></div>
+        <input
+          ref={searchRef}
+          value={query}
+          placeholder="Search all workspaces"
+          aria-label="Search all workspaces"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="workspace-results"
+          aria-activedescendant={shown.length ? `workspace-result-${Math.min(searchIndex, shown.length - 1)}` : undefined}
+          onChange={(event) => { setQuery(event.target.value); setSearchIndex(0); }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              setSearchIndex((index) => Math.max(0, Math.min(shown.length - 1, index + (event.key === "ArrowDown" ? 1 : -1))));
+            } else if (event.key === "Enter" && shown[searchIndex]) {
+              event.preventDefault();
+              navigate(shown[searchIndex]);
+            }
+          }}
+        />
+        <div id="workspace-results" role="listbox" aria-label="Workspace results" className="search-results">
+          {shown.map((page, index) => <button key={page} id={`workspace-result-${index}`} role="option" aria-selected={index === searchIndex} onMouseEnter={() => setSearchIndex(index)} onClick={() => navigate(page)}><Glyph name={page} />{page}</button>)}
+          {!shown.length && <p>No matching workspaces.</p>}
+        </div>
+        <p className="shortcut-help">⌘/Ctrl K search · / search · B navigation · G then O, S, D or W to navigate · +/− zoom</p>
+      </dialog>
+      <dialog ref={sheetDialog} className="controls-sheet" onCancel={() => setSheetOpen(false)} onClose={() => setSheetOpen(false)}>
+        <div className="dialog-heading"><h2>Display controls</h2><button onClick={() => setSheetOpen(false)} aria-label="Close display controls">×</button></div>
+        <div className="sheet-tools">
+          <button onClick={() => { setZoom(100); setPan({ x: 0, y: 0 }); }}>Fit to view</button>
+          <button onClick={() => setZoom((value) => Math.max(25, value - 25))}>−</button>
+          <span>{zoom}%</span>
+          <button onClick={() => setZoom((value) => Math.min(300, value + 25))}>+</button>
+        </div>
+        <div className="sheet-layers">
+          {([["wakes", "Wake annotations"], ["hulls", "Ship hulls"], ["references", "AIS references"]] as const).map(([key, label]) =>
+            <button key={key} className={`layer-toggle ${layers[key] ? "on" : ""}`} aria-pressed={layers[key]} onClick={(event) => toggleLayer(key, event.currentTarget)}>{label}<span className="toggle-dot" /></button>
+          )}
+        </div>
+        <label className="slider-label" htmlFor="sheet-contrast">Display contrast <b>{contrast}%</b></label>
+        <input id="sheet-contrast" type="range" min="0" max="100" value={contrast} onChange={(event) => setContrast(Number(event.target.value))} />
+        <p className="control-note">Display adjustments leave original pixel values unchanged.</p>
+      </dialog>
     </main>
   );
 }

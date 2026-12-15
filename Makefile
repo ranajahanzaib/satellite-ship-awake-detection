@@ -23,5 +23,6 @@ build:
 	cd apps/web && pnpm build
 
 test:
+	cd apps/web && pnpm test
 	python3 -m unittest discover -s python/tests -v
 	cargo test --workspace
