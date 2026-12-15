@@ -1,0 +1,65 @@
+[build-system]
+requires = ["maturin>=1.0,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "wakefield"
+version = "0.1.0"
+description = "Scientific Python environment for WAKEFIELD"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "numpy",
+    "scipy",
+    "polars",
+    "rasterio",
+    "opencv-python-headless",
+    "scikit-image",
+]
+
+[project.optional-dependencies]
+cpu = [
+    "torch",
+    "torchvision",
+    "segmentation-models-pytorch",
+]
+cu130 = [
+    "torch",
+    "torchvision",
+    "segmentation-models-pytorch",
+]
+
+[dependency-groups]
+dev = ["pytest", "maturin"]
+
+[tool.uv]
+package = false
+conflicts = [[{ extra = "cpu" }, { extra = "cu130" }]]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-cu130", extra = "cu130" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-cu130", extra = "cu130" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.maturin]
+manifest-path = "python/integration/Cargo.toml"
+module-name = "wake_geometry_py"
+features = ["pyo3/extension-module"]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+pythonpath = ["."]

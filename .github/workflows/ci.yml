@@ -47,3 +47,27 @@ jobs:
 
       - name: Run Python and Rust tests
         run: make test
+
+  python-environment:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.10.9"
+          python-version: ${{ matrix.python-version }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install locked CPU environment
+        run: uv sync --locked --extra cpu
+      - name: Check scientific imports
+        run: uv run --locked --extra cpu python scripts/check-python-env.py
+      - name: Build geometry extension
+        run: uv run --locked --extra cpu maturin develop --locked
+      - name: Test Python utilities and bindings
+        run: uv run --locked --extra cpu pytest python/tests python/integration/tests
+      - name: Verify CUDA dependency resolution
+        run: uv sync --locked --extra cu130 --python ${{ matrix.python-version }} --python-platform x86_64-unknown-linux-gnu --dry-run

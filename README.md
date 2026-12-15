@@ -68,7 +68,7 @@ reference interpretation, and Kelvin wake context.
 ## Requirements
 
 - Node.js compatible with the installed Next.js release (Node 22 works).
-- pnpm 10.6.3, Python 3.10+, Rust stable, and `make`.
+- pnpm 10.6.3, Python 3.12 or 3.13 with uv, Rust stable, and `make`.
 - Network access for Zenodo ingestion.
 - About 1.6 GB for the archive, with additional space required for extraction.
 
@@ -105,6 +105,12 @@ archive is not selected. The local inventory is written to
 `data/manifests/ueikap-sar.json`; see [the audit status](docs/dataset-audit.md).
 Extraction checks every ZIP entry against absolute paths, parent traversal, and
 symbolic links before writing it.
+
+## Python scientific environment
+
+Install the locked CPU environment with `uv sync --locked --extra cpu`.
+For CUDA setup, verification, and the Rust extension, see the
+[Python environment guide](docs/python-environment.md).
 
 ## Development checks
 
