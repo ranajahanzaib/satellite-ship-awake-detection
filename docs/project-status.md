@@ -20,6 +20,9 @@ does not yet provide a complete ship-wake analysis pipeline or validated model.
   these operations. See the [geometry guide](wake-geometry.md).
 - Python utilities for binary-mask metrics, boundary F1, axial and directed
   angular evaluation, and acquisition-group bootstrap intervals.
+- A CPU binary raster workflow for supplied aligned masks, including
+  acquisition splits, threshold and logistic baselines, held-out evaluation,
+  and API metric import. See the [development guide](development.md).
 - PostgreSQL and PostGIS infrastructure with SQLx migrations and a local
   Compose setup for the database, migration runner, API, and web interface.
 - A typed research API with catalog and evaluation routes, OpenAPI, and a
@@ -30,9 +33,8 @@ does not yet provide a complete ship-wake analysis pipeline or validated model.
 
 - Audited scene imagery, raster properties, annotation and AIS schemas, or
   verified relationships among source files.
-- Preprocessing, annotation normalization, grouped data splits, model training,
-  inference, or model benchmark results.
-- Ship-to-wake association, AIS matching, database ingestion, or a backend API.
+- Automatic UEIKAP annotation normalization or validated model benchmark results.
+- Ship-to-wake association, AIS matching, or automatic catalog ingestion.
 - A map baselayer, georeferenced annotation overlays, and image-linked
   measurement or error analysis.
 
